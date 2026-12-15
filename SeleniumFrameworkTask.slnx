@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SeleniumFrameworkTask.Core/SeleniumFrameworkTask.Core.csproj" />
+  <Project Path="SeleniumFrameworkTask/SeleniumFrameworkTask.csproj" />
+</Solution>
