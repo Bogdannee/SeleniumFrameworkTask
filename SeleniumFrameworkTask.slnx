@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="SeleniumFrameworkTask.Core/SeleniumFrameworkTask.Core.csproj" />
+  <Project Path="SeleniumFrameworkTask.PageObjects/SeleniumFrameworkTask.PageObjects.csproj" Id="27fda4fd-c154-4290-bc98-1b8b692cc89a" />
   <Project Path="SeleniumFrameworkTask/SeleniumFrameworkTask.csproj" />
 </Solution>

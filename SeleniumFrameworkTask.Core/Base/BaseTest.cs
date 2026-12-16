@@ -5,20 +5,17 @@ using Serilog;
 using SeleniumFrameworkTask.Core.Config;
 using SeleniumFrameworkTask.Core.Drivers;
 using SeleniumFrameworkTask.Core.Logging;
-using SeleniumFrameworkTask.Core.Reporting;   // NEW
+using SeleniumFrameworkTask.Core.Reporting;
 
 namespace SeleniumFrameworkTask.Core.Base
 {
-    // Общий предок всех тестовых классов: драйвер, логи, отчёт, скриншот при падении
     public abstract class BaseTest
     {
         private IWebDriver? _driver;
 
-        // Драйвер нужен только для создания страниц: new HomePage(Driver)
         protected IWebDriver Driver =>
             _driver ?? throw new InvalidOperationException("Driver is not initialized");
 
-        // Уникальная папка загрузок текущего теста
         protected string DownloadDir { get; private set; } = string.Empty;
 
         protected ILogger Logger => Log.ForContext(GetType());
@@ -26,9 +23,8 @@ namespace SeleniumFrameworkTask.Core.Base
         [OneTimeSetUp]
         public void BaseOneTimeSetUp()
         {
-            // Повторные вызовы из других тестовых классов безопасны
             LoggerSetup.Init();
-            ReportManager.Init();   // NEW
+            ReportManager.Init();
         }
 
         [SetUp]
@@ -38,7 +34,7 @@ namespace SeleniumFrameworkTask.Core.Base
             var test = TestContext.CurrentContext.Test;
 
             Logger.Information("===== Test started: {Test} (browser: {Browser}) =====", test.Name, settings.Browser);
-            ReportManager.StartTest(test.ID, test.Name);   // NEW
+            ReportManager.StartTest(test.ID, test.Name);
 
             DownloadDir = Path.Combine(
                 ConfigManager.ResolvePath(settings.DownloadPath), Guid.NewGuid().ToString("N"));
@@ -56,7 +52,6 @@ namespace SeleniumFrameworkTask.Core.Base
 
             try
             {
-                // Скриншот делаем ДО закрытия браузера, иначе страницы уже не будет
                 if (result.Outcome.Status == TestStatus.Failed && _driver != null)
                     screenshotPath = TakeScreenshot(test.Name);
             }
@@ -67,7 +62,6 @@ namespace SeleniumFrameworkTask.Core.Base
                 else
                     Logger.Information("===== Test finished: {Test} — {Status} =====", test.Name, result.Outcome.Status);
 
-                // NEW: итог и скриншот в HTML-отчёт
                 ReportManager.FinishTest(test.ID, result.Outcome.Status, result.Message, screenshotPath);
 
                 CloseDriver();
@@ -75,8 +69,6 @@ namespace SeleniumFrameworkTask.Core.Base
             }
         }
 
-        // Возвращает путь к файлу или null. Любая ошибка внутри глотается:
-        // диагностика не должна скрывать настоящую причину падения теста
         private string? TakeScreenshot(string testName)
         {
             try
@@ -84,7 +76,6 @@ namespace SeleniumFrameworkTask.Core.Base
                 var dir = ConfigManager.ResolvePath(ConfigManager.Settings.ScreenshotPath);
                 Directory.CreateDirectory(dir);
 
-                // В имени теста бывают кавычки и другие символы, недопустимые в имени файла
                 var invalid = Path.GetInvalidFileNameChars();
                 var safeName = string.Concat(testName.Select(c => invalid.Contains(c) ? '_' : c));
                 if (safeName.Length > 80)
@@ -123,6 +114,12 @@ namespace SeleniumFrameworkTask.Core.Base
 
         private void DeleteDownloadDir()
         {
+            if (ConfigManager.Settings.KeepDownloads)
+            {
+                Logger.Information("Download dir kept: {Dir}", DownloadDir);
+                return;
+            }
+
             try
             {
                 if (Directory.Exists(DownloadDir))
@@ -130,7 +127,6 @@ namespace SeleniumFrameworkTask.Core.Base
             }
             catch (Exception ex)
             {
-                // Файл мог быть ещё занят браузером: не роняем тест из-за уборки
                 Logger.Warning(ex, "Could not delete download dir {Dir}", DownloadDir);
             }
         }

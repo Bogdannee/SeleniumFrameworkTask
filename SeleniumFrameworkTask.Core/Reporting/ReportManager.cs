@@ -9,15 +9,12 @@ using SeleniumFrameworkTask.Core.Config;
 
 namespace SeleniumFrameworkTask.Core.Reporting
 {
-    // Один HTML-отчёт на весь прогон
     public static class ReportManager
     {
         private static readonly object Sync = new();
-        // Узел отчёта для каждого теста, ключ = ID теста в NUnit
         private static readonly ConcurrentDictionary<string, ExtentTest> Tests = new();
         private static ExtentReports? _extent;
 
-        // Безопасно вызывать много раз: отчёт создаётся один раз
         public static void Init()
         {
             lock (Sync)
@@ -46,12 +43,10 @@ namespace SeleniumFrameworkTask.Core.Reporting
             }
         }
 
-        // Шаги, которые пишет Verify: идут в узел текущего теста
         public static void Pass(string message) => Current()?.Pass(Encode(message));
 
         public static void Fail(string message) => Current()?.Fail(Encode(message));
 
-        // Итог теста. Скриншот прикрепляется только к упавшему
         public static void FinishTest(string testId, TestStatus status, string? message, string? screenshotPath)
         {
             if (!Tests.TryRemove(testId, out var test))
@@ -89,7 +84,6 @@ namespace SeleniumFrameworkTask.Core.Reporting
             Flush();
         }
 
-        // Записывает отчёт на диск. Повторные вызовы безопасны
         public static void Flush()
         {
             lock (Sync)
@@ -101,7 +95,6 @@ namespace SeleniumFrameworkTask.Core.Reporting
         private static ExtentTest? Current() =>
             Tests.TryGetValue(TestContext.CurrentContext.Test.ID, out var test) ? test : null;
 
-        // Extent вставляет текст как HTML, поэтому спецсимволы экранируем
         private static string Encode(string text) => WebUtility.HtmlEncode(text);
     }
 }

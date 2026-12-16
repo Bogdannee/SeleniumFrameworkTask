@@ -1,7 +1,5 @@
 ﻿namespace SeleniumFrameworkTask.Core.Config
 {
-    // Строго типизированные настройки. Свойства с set читаются из JSON,
-    // свойства только с get (TimeSpan) вычисляются и из JSON не читаются
     public sealed class AppSettings
     {
         public string BaseUrl { get; set; } = string.Empty;
@@ -16,12 +14,12 @@
         public string ScreenshotPath { get; set; } = string.Empty;
         public string LogPath { get; set; } = string.Empty;
         public string ReportPath { get; set; } = string.Empty;
+        public bool KeepDownloads { get; set; }
 
         public TimeSpan ImplicitWait => TimeSpan.FromSeconds(ImplicitWaitSeconds);
         public TimeSpan ExplicitWait => TimeSpan.FromSeconds(ExplicitWaitSeconds);
         public TimeSpan DownloadWait => TimeSpan.FromSeconds(DownloadWaitSeconds);
 
-        // Проверяем конфиг сразу при загрузке: ошибка должна быть понятной и ранней
         public void Validate()
         {
             RequireAbsoluteUrl(BaseUrl, nameof(BaseUrl));

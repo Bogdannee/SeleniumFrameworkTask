@@ -7,7 +7,6 @@ using SeleniumFrameworkTask.Core.Config;
 
 namespace SeleniumFrameworkTask.Core.Drivers
 {
-    // Единственное место, где известно, какие бывают браузеры и как их настраивать
     public static class DriverFactory
     {
         public static IWebDriver Create(BrowserType browser, string downloadDir)
@@ -29,7 +28,6 @@ namespace SeleniumFrameworkTask.Core.Drivers
             }
             catch
             {
-                // Не оставляем браузер открытым, если настройка не удалась
                 driver.Quit();
                 throw;
             }
@@ -42,14 +40,12 @@ namespace SeleniumFrameworkTask.Core.Drivers
             var options = new ChromeOptions();
             options.AddUserProfilePreference("download.default_directory", downloadDir);
             options.AddUserProfilePreference("download.prompt_for_download", false);
-            // Скачивать PDF, а не открывать во встроенном просмотрщике
             options.AddUserProfilePreference("plugins.always_open_pdf_externally", true);
             return options;
         }
 
         private static EdgeOptions EdgeSettings(string downloadDir)
         {
-            // Edge построен на Chromium, настройки те же, что у Chrome
             var options = new EdgeOptions();
             options.AddUserProfilePreference("download.default_directory", downloadDir);
             options.AddUserProfilePreference("download.prompt_for_download", false);
@@ -60,11 +56,11 @@ namespace SeleniumFrameworkTask.Core.Drivers
         private static FirefoxOptions FirefoxSettings(string downloadDir)
         {
             var options = new FirefoxOptions();
-            options.SetPreference("browser.download.folderList", 2);          // 2 = своя папка
+            options.SetPreference("browser.download.folderList", 2);
             options.SetPreference("browser.download.dir", downloadDir);
             options.SetPreference("browser.download.useDownloadDir", true);
             options.SetPreference("browser.helperApps.neverAsk.saveToDisk", "application/pdf");
-            options.SetPreference("pdfjs.disabled", true);                    // не открывать PDF во вкладке
+            options.SetPreference("pdfjs.disabled", true);
             return options;
         }
     }

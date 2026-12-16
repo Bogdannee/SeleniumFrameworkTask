@@ -11,8 +11,6 @@ namespace SeleniumFrameworkTask.Core.Logging
         private static readonly object Sync = new();
         private static bool _initialized;
 
-        // Безопасно вызывать много раз: логгер создаётся один раз на весь прогон,
-        // даже если в проекте несколько тестовых классов
         public static void Init()
         {
             lock (Sync)
@@ -30,8 +28,6 @@ namespace SeleniumFrameworkTask.Core.Logging
                     .WriteTo.File(file, outputTemplate: OutputTemplate)
                     .CreateLogger();
 
-                // Закрываем логгер при завершении процесса, а не после каждого тестового класса,
-                // иначе записи следующих классов пропадут
                 AppDomain.CurrentDomain.ProcessExit += (_, _) => Log.CloseAndFlush();
 
                 _initialized = true;

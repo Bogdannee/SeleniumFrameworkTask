@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SeleniumFrameworkTask.Core\SeleniumFrameworkTask.Core.csproj" />
+    <ProjectReference Include="..\SeleniumFrameworkTask.PageObjects\SeleniumFrameworkTask.PageObjects.csproj" />
   </ItemGroup>
 
   <ItemGroup>

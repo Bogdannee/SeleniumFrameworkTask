@@ -3,15 +3,14 @@ using OpenQA.Selenium.Interactions;
 using OpenQA.Selenium.Support.UI;
 using Serilog;
 using SeleniumFrameworkTask.Core.Config;
+using System.Drawing;
 
 namespace SeleniumFrameworkTask.Core.Base
 {
-    // Общий предок страниц и компонентов: ВСЕ действия с Selenium проходят только здесь.
-    // Страницы и компоненты работают с локаторами (By) и не видят IWebElement
+
     public abstract class UiObject
     {
         protected readonly IWebDriver Driver;
-        // SourceContext в логе = имя класса, поэтому видно, кто выполнил действие
         protected readonly ILogger Logger;
         private readonly WebDriverWait _wait;
 
@@ -20,22 +19,15 @@ namespace SeleniumFrameworkTask.Core.Base
             Driver = driver;
             Logger = Log.ForContext(GetType());
 
-            // Единственное место с логикой ожидания. Игнорируем только stale:
-            // условия всегда ищут элемент заново, поэтому это безопасно
             _wait = new WebDriverWait(driver, ConfigManager.Settings.ExplicitWait);
             _wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException));
         }
 
-        // Где искать: у страницы весь документ, у компонента его корень.
-        // null = область ещё не появилась, ожидание продолжается
         protected abstract ISearchContext? Scope { get; }
-
-        // ---------- Действия (каждое пишет в лог) ----------
 
         protected void Click(By locator)
         {
             Logger.Information("Click {Locator}", locator);
-            // Ждём состояния (виден и доступен), клик делаем отдельным шагом, не внутри Until
             WaitClickable(locator).Click();
         }
 
@@ -65,23 +57,18 @@ namespace SeleniumFrameworkTask.Core.Base
             return value;
         }
 
-        // Ответ «есть/нет» вместо исключения: для проверок в тестах
         protected bool IsDisplayed(By locator)
         {
             try { WaitVisible(locator); return true; }
             catch (WebDriverTimeoutException) { return false; }
         }
 
-        // ---------- Прокрутка и жесты ----------
-
-        // Прокрутка колесом мыши через Actions API
         protected void ScrollTo(By locator)
         {
             Logger.Information("Scroll to {Locator}", locator);
             new Actions(Driver).ScrollToElement(WaitPresent(locator)).Perform();
         }
 
-        // Элемент в центр экрана без плавной прокрутки (нужно для react-select)
         protected void ScrollIntoViewCenter(By locator)
         {
             Logger.Information("ScrollIntoView {Locator}", locator);
@@ -89,7 +76,6 @@ namespace SeleniumFrameworkTask.Core.Base
                 "arguments[0].scrollIntoView({block: 'center'});", WaitPresent(locator));
         }
 
-        // Зажать ЛКМ и тянуть по горизонтали: ratio — доля ширины элемента, минус = влево
         protected void DragHorizontally(By locator, double ratio, int steps = 8)
         {
             Logger.Information("Drag {Locator} by {Ratio} of width", locator, ratio);
@@ -102,9 +88,6 @@ namespace SeleniumFrameworkTask.Core.Base
             actions.Release().Perform();
         }
 
-        // ---------- Ожидания состояний ----------
-
-        // Ждёт произвольное условие, например «слайд сменился»
         protected void WaitUntil(Func<bool> condition, string description)
         {
             Logger.Debug("Wait until: {Description}", description);
@@ -117,7 +100,60 @@ namespace SeleniumFrameworkTask.Core.Base
             _wait.Until(_ => Scope?.FindElements(locator).Any(e => e.Displayed) != true);
         }
 
-        // ---------- Приватный поиск (наружу не виден) ----------
+        protected void WaitUntilTextContains(By locator, string text)
+        {
+            Logger.Debug("Wait until {Locator} text contains '{Text}'", locator, text);
+            _wait.Until(_ => Scope?.FindElements(locator)
+                .FirstOrDefault(e => e.Displayed)?.Text
+                .Contains(text, StringComparison.OrdinalIgnoreCase) == true);
+        }
+
+        protected void ClickAndWaitForUrlChange(By locator)
+        {
+            var urlBefore = Driver.Url;
+
+            Click(locator);
+
+            WaitUntil(() => Driver.Url != urlBefore, "URL changed after click");
+        }
+
+        protected string? TryGetText(By locator) =>
+            Scope?.FindElements(locator).FirstOrDefault(e => e.Displayed)?.Text.Trim();
+
+        protected void WaitUntilStable(By locator)
+        {
+            Logger.Debug("Wait until stable: {Locator}", locator);
+            Point? previous = null;
+
+            _wait.Until(_ =>
+            {
+                var element = Scope?.FindElements(locator).FirstOrDefault(e => e.Displayed);
+                if (element == null)
+                {
+                    previous = null;
+                    return false;
+                }
+
+                var current = element.Location;
+                var stable = previous.HasValue && previous.Value == current;
+                previous = current;
+                return stable;
+            });
+        }
+
+        protected bool TryWaitUntil(Func<bool> condition, string description)
+        {
+            try
+            {
+                WaitUntil(condition, description);
+                return true;
+            }
+            catch (WebDriverTimeoutException)
+            {
+                Logger.Warning("Condition was not met: {Description}", description);
+                return false;
+            }
+        }
 
         private IWebElement WaitPresent(By locator) =>
             _wait.Until(_ => Scope?.FindElements(locator).FirstOrDefault())!;
